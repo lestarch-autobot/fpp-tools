@@ -395,6 +395,11 @@ impl Diagram {
                 element_of(&elements, &edge.from_port).to_string(),
                 element_of(&elements, &edge.to_port).to_string(),
             );
+            // Wires from an element back to itself stay separate: a bus has no ports to loop between.
+            if key.0 == key.1 {
+                bundled.push(edge);
+                continue;
+            }
             let Some(&i) = by_elements.get(&key) else {
                 by_elements.insert(key, bundled.len());
                 bundled.push(edge);

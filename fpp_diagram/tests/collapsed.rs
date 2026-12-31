@@ -233,7 +233,7 @@ fn collapsed_view_of_subtopology_draws_its_ports_on_the_boundary() {
         // Each boundary port is joined to the component port it aliases, in
         // the direction data flows.
         let e = edge(&d, "Sub.Subtopology.dataIn.0", "Sub.inner.in.0");
-        assert_eq!(e.id, "boundary.dataIn.0");
+        assert_eq!(e.id, "boundary-port.dataIn.0");
         assert!(!e.implicit);
         edge(&d, "Sub.src.out2.0", "Sub.Subtopology.dataOut.0");
         edge(&d, "Sub.Subtopology.spare.0", "Sub.inner.in2.0");
@@ -504,7 +504,7 @@ fn collapsed_view_wires_an_instance_the_topology_declares_itself() {
         let e = edge(&d, "outer.out.0", "Sub.Subtopology.dataIn.0");
         assert!(!e.implicit);
         let e = edge(&d, "Sub.Subtopology.dataIn.0", "Sub.inner.in.0");
-        assert_eq!(e.id, "alias.Sub.Subtopology.dataIn.0");
+        assert_eq!(e.id, "alias-port.Sub.Subtopology.dataIn.0");
         assert!(!e.implicit);
         assert_eq!(d.edges.len(), 3);
     });
@@ -598,7 +598,7 @@ fn collapsed_view_resolves_shared_and_nested_imports() {
         let e = edge(&d, "top.out.0", "A.sharedIn.0");
         assert!(!e.implicit);
         let e = edge(&d, "A.sharedIn.0", "shared.in.0");
-        assert_eq!(e.id, "alias.A.sharedIn.0");
+        assert_eq!(e.id, "alias-port.A.sharedIn.0");
         assert!(!e.implicit);
         let e = edge(&d, "Mid.deepIn.0", "Inner");
         assert!(e.implicit);
@@ -615,7 +615,7 @@ fn collapsed_view_resolves_shared_and_nested_imports() {
         .unwrap();
         assert_eq!(node_ids(&g), ["shared", "top"]);
         edge(&g, "A.sharedIn.0", "shared.in.0");
-        assert!(g.edges.iter().all(|e| e.id != "alias.Mid.deepIn.0"));
+        assert!(g.edges.iter().all(|e| e.id != "alias-port.Mid.deepIn.0"));
         assert_eq!(g.edges.len(), 3);
     });
 }
@@ -687,5 +687,42 @@ fn collapsed_connection_group_follows_alias_chains() {
         assert!(g.topology_nodes.is_empty());
         assert_eq!(node_ids(&g), ["other", "shared"]);
         assert_eq!(g.edges.len(), 1);
+    });
+}
+
+/// A connection group may be named like the prefix of a boundary edge's id;
+/// every element id of the diagram is still distinct.
+#[test]
+fn collapsed_view_ids_are_unique_whatever_the_group_is_named() {
+    let src = r#"
+port P
+
+passive component Loop {
+    sync input port connection: [2] P
+    output port out: [2] P
+}
+
+instance a: Loop base id 0x100
+
+topology Sub {
+    instance a
+
+    port connection = a.connection
+
+    connections boundary {
+        a.out[0] -> a.connection[0]
+    }
+}
+"#;
+    with_analysis(src, |a| {
+        let d = fpp_diagram::lower::lower_topology_view(a, "Sub", TopologyView::Collapsed)
+            .expect("Sub lowers");
+        let mut ids: Vec<&str> = d.edges.iter().map(|e| e.id.as_str()).collect();
+        assert!(ids.contains(&"boundary.connection.0"), "{ids:?}");
+        assert!(ids.contains(&"boundary-port.connection.0"), "{ids:?}");
+        let total = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), total, "duplicate edge ids");
     });
 }

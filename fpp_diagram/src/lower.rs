@@ -730,7 +730,11 @@ impl<'a> CollapsedScope<'a> {
     /// The topology's own declared ports, drawn on the diagram boundary, and
     /// the edges joining each to the port it aliases.
     fn boundary(&self) -> (Vec<Port>, Vec<Edge>) {
-        self.alias_edges(self.topology, &self.topology.qualified_name, "boundary")
+        self.alias_edges(
+            self.topology,
+            &self.topology.qualified_name,
+            "boundary-port",
+        )
     }
 
     /// Edges joining a declared port of a collapsed node to what it aliases
@@ -741,7 +745,7 @@ impl<'a> CollapsedScope<'a> {
         self.imported
             .iter()
             .flat_map(|(id, t)| {
-                self.alias_edges(t, id, &format!("alias.{id}"))
+                self.alias_edges(t, id, &format!("alias-port.{id}"))
                     .1
                     .into_iter()
                     .map(move |e| (id.clone(), e))
@@ -751,6 +755,8 @@ impl<'a> CollapsedScope<'a> {
 
     /// `topology`'s declared ports as ports of the node `node_id`, and an edge
     /// from each to the port it aliases unless that lies inside the same node.
+    /// `id_prefix` holds a `-`, so no edge id can equal a connection edge's
+    /// (`<group>.connection.<n>`), whatever the connection group is named.
     fn alias_edges(
         &self,
         topology: &Topology,

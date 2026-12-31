@@ -140,6 +140,19 @@ function translateX(svg, id) {
         assert.notStrictEqual(escape.status, 0, "--name cannot leave the output directory");
         assert.ok(escape.stderr.includes("is not a qualified name"));
         assert.deepStrictEqual(fs.readdirSync(docDir).sort(), names, "nothing written on misuse");
+        // connectionGroup is spelled connection-group for fpp-diagram
+        const group = run(["--fpp-diagram", bin, "--kind", "connectionGroup", "--name", "Rover.Rover.Commanding", deployment]);
+        assert.ok(group.includes("<svg"), "connection group rendered");
+
+        // an include directive may carry a trailing comment
+        const incDir = fs.mkdtempSync(path.join(os.tmpdir(), "fpp-render-inc-"));
+        fs.writeFileSync(path.join(incDir, "ports.fppi"), "port P\n");
+        fs.writeFileSync(path.join(incDir, "c.fpp"),
+            'include "ports.fppi" # shared ports\npassive component C {\n  sync input port pIn: P\n}\n');
+        const included = run(["--fpp-diagram", bin, "--name", "C", path.join(incDir, "c.fpp")]);
+        assert.ok(included.includes('id="C.pIn.0"'), "include with a trailing comment is inlined");
+        fs.rmSync(incDir, { recursive: true, force: true });
+
         // --locs: one input file, the definitions it uses found through a locs file
         // that also locates the input itself.
         const locsDir = fs.mkdtempSync(path.join(os.tmpdir(), "fpp-render-locs-"));

@@ -17,7 +17,8 @@ import * as path from "path";
 import { execFile, spawnSync } from "child_process";
 import { SGraph } from "sprotty-protocol";
 
-const INCLUDE_RE = /^(\s*)include\s+"([^"]+)"\s*$/;
+// An include directive on a line of its own, with an optional trailing comment or annotation.
+const INCLUDE_RE = /^(\s*)include\s+"([^"]+)"\s*(?:(?:#|@<).*)?$/;
 
 /** Inline `include` directives of a single FPP file, recursively. */
 export function inlineIncludes(file: string, seen: Set<string> = new Set()): string {
@@ -81,7 +82,9 @@ export interface LowerOptions {
 }
 
 function lowerArgs(opts: LowerOptions, unitFile: string): string[] {
-    const args = ["--kind", opts.kind, "--name", opts.name, "--format", "sprotty"];
+    // fpp-diagram spells kinds in kebab-case.
+    const kind = opts.kind.replace(/[A-Z]/g, c => "-" + c.toLowerCase());
+    const args = ["--kind", kind, "--name", opts.name, "--format", "sprotty"];
     if (opts.hideUnusedPorts) {
         args.push("--hide-unused-ports");
     }

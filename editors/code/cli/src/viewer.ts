@@ -162,7 +162,7 @@ export async function renderViewer(files: string[], opts: ViewerRenderOptions): 
         const components = new Set<string>();
         let pending = [opts.name];
         while (pending.length > 0) {
-            const names = pending.filter(n => data.topologies[n] === undefined);
+            const names = [...new Set(pending)].filter(n => !Object.prototype.hasOwnProperty.call(data.topologies, n));
             pending = [];
             const lowered = await inParallel(names.flatMap(name =>
                 Array.from({ length: TOPOLOGY_VARIANTS }, (_, v) => () => lowerUnit(unit.file, {

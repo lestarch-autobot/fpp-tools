@@ -155,13 +155,18 @@ function start(data: ViewerData): void {
         }
     }
 
+    /** `map[name]` when the folder holds it; a name such as `constructor` is not found on the prototype. */
+    function own<T>(map: { [name: string]: T }, name: string): T | undefined {
+        return Object.prototype.hasOwnProperty.call(map, name) ? map[name] : undefined;
+    }
+
     /** The chain of imports from the top topology to `name`. */
     function importPath(name: string): Page[] {
         const parent = new Map<string, string | undefined>([[data.top, undefined]]);
         const queue = [data.top];
         while (queue.length > 0) {
             const t = queue.shift() as string;
-            for (const sub of data.topologies[t]?.imports ?? []) {
+            for (const sub of own(data.topologies, t)?.imports ?? []) {
                 if (!parent.has(sub)) {
                     parent.set(sub, t);
                     queue.push(sub);
@@ -179,13 +184,13 @@ function start(data: ViewerData): void {
     function target(element: SModelElement): Page | undefined {
         if (element.type === 'node:topology') {
             const name = (element as TopologySNode).qualifiedName;
-            return data.topologies[name] ? { kind: 'topology', name } : undefined;
+            return own(data.topologies, name) ? { kind: 'topology', name } : undefined;
         }
         if (element.type === 'node:component') {
             // An instance node carries its component's qualified name as its second label.
             const label = (element.children ?? []).find(c => c.id === `${element.id}.label.class`);
             const name = (label as { text?: string } | undefined)?.text;
-            return name !== undefined && data.components[name] ? { kind: 'component', name } : undefined;
+            return name !== undefined && own(data.components, name) ? { kind: 'component', name } : undefined;
         }
         return undefined;
     }
