@@ -45,6 +45,10 @@ node dist/fpp-diagram-render.js --kind topology --name Ref.Ref --document img/ \
 node dist/fpp-diagram-render.js --kind topology --name Ref.Ref --viewer viewer/ \
     --view collapsed --hide-unused-ports --theme light <files...>
 
+# Inside an F Prime project: one file plus the build cache's locs file (see "Locs files")
+node dist/fpp-diagram-render.js --kind topology --name Ref.Ref --view collapsed --bundle-edges \
+    --locs $PROJECT/build-fprime-automatic-native/locs.fpp -o Ref.svg $PROJECT/Ref/Top/topology.fpp
+
 # PNG, if wanted (any SVG rasterizer works; headless Chrome shown)
 google-chrome --headless=new --screenshot=CommandDispatcher.png --window-size=400,1100 CommandDispatcher.svg
 ```
@@ -60,6 +64,15 @@ workspace or on `PATH`; override with `--fpp-diagram`.
 
 Only the FPP model is read. A topology or component that has been designed in
 FPP but has no implementation renders the same as one that has.
+
+## Locs files
+
+`fprime-util generate` writes `locs.fpp` into the build cache
+(`build-fprime-automatic-<toolchain>/`); it locates every definition of the
+project. With `--locs <file>`, give exactly one `.fpp` file: `fpp-diagram`
+analyzes it with every file the locs file locates, so the rest of the project
+does not have to be listed. `--locs` works with `-o`, `--document` and
+`--viewer`. Without `--locs`, only the files given are analyzed.
 
 ## Options for readable diagrams
 

@@ -22,6 +22,8 @@ export interface DocumentOptions {
     fppDiagram: string;
     name: string;
     outDir: string;
+    /** Locs file the input is analyzed with, if any. */
+    locs?: string;
     hidePatternConnections: boolean;
     theme: Theme;
 }
@@ -198,6 +200,7 @@ export async function renderDocument(files: string[], opts: DocumentOptions): Pr
             fppDiagram: opts.fppDiagram, kind: DiagramType.topology, name,
             hideUnusedPorts: true, collapsed: true, bundleEdges: true,
             hidePatternConnections: opts.hidePatternConnections,
+            locs: opts.locs,
         };
         const graph = lowerToSGraph(files, lower);
         const imports = importedTopologies(graph);

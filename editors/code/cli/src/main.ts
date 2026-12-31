@@ -30,6 +30,7 @@ interface CliArgs {
     compactPorts: boolean;
     hideSpecialPorts: boolean;
     hidePatternConnections: boolean;
+    locs?: string;
     document?: string;
     viewer?: string;
     theme: Theme;
@@ -48,6 +49,9 @@ options:
   -o, --output <file>    SVG output path [stdout]
   --json <file>          read a sprotty SGraph JSON instead of running fpp-diagram
   --fpp-diagram <path>   fpp-diagram binary [target/{release,debug}/fpp-diagram, PATH]
+  --locs <file>          locs file (locs.fpp of an F Prime build cache); give one
+                         .fpp file and the definitions it uses are found through
+                         the locs file instead of being listed
   --hide-unused-ports    prune ports with no connections (topologies)
   --view <view>          flattened | collapsed  [flattened]; collapsed draws each
                          imported topology as one node (topologies)
@@ -95,6 +99,7 @@ function parseArgs(argv: string[]): CliArgs {
             case "-o": case "--output": args.output = next(); break;
             case "--json": args.json = next(); break;
             case "--fpp-diagram": args.fppDiagram = next(); break;
+            case "--locs": args.locs = next(); break;
             case "--hide-unused-ports": args.hideUnusedPorts = true; break;
             case "--view": {
                 const v = next();
@@ -136,6 +141,7 @@ export async function run(argv: string[]): Promise<void> {
             fppDiagram: findFppDiagram(args.fppDiagram),
             name: args.name,
             outDir: args.viewer,
+            locs: args.locs,
             commandLine: ["fpp-diagram-render", ...argv],
             defaults: {
                 collapsed: args.collapsed,
@@ -164,6 +170,7 @@ export async function run(argv: string[]): Promise<void> {
             fppDiagram: findFppDiagram(args.fppDiagram),
             name: args.name,
             outDir: args.document,
+            locs: args.locs,
             hidePatternConnections: args.hidePatternConnections,
             theme: args.theme,
         });
@@ -172,6 +179,7 @@ export async function run(argv: string[]): Promise<void> {
     }
     let graph: SGraph;
     if (args.json) {
+        if (args.locs) throw new Error("--locs cannot be combined with --json");
         graph = JSON.parse(fs.readFileSync(args.json, "utf8")) as SGraph;
     } else {
         if (!args.name) throw new Error("--name is required");
@@ -186,6 +194,7 @@ export async function run(argv: string[]): Promise<void> {
             compactPorts: args.compactPorts,
             hideSpecialPorts: args.hideSpecialPorts,
             hidePatternConnections: args.hidePatternConnections,
+            locs: args.locs,
         });
     }
     const svg = await graphToSvg(graph, {

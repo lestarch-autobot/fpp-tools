@@ -140,6 +140,30 @@ function translateX(svg, id) {
         assert.notStrictEqual(escape.status, 0, "--name cannot leave the output directory");
         assert.ok(escape.stderr.includes("is not a qualified name"));
         assert.deepStrictEqual(fs.readdirSync(docDir).sort(), names, "nothing written on misuse");
+        // --locs: one input file, the definitions it uses found through a locs file
+        // that also locates the input itself.
+        const locsDir = fs.mkdtempSync(path.join(os.tmpdir(), "fpp-render-locs-"));
+        fs.mkdirSync(path.join(locsDir, "build"));
+        fs.writeFileSync(path.join(locsDir, "ports.fpp"), "module Fw {\n  port Cmd\n  port Tlm\n}\n");
+        const located = path.join(locsDir, "gadget.fpp");
+        fs.writeFileSync(located, "module Demo {\n  passive component Gadget {\n" +
+            "    sync input port cmdIn: Fw.Cmd\n    output port tlmOut: [2] Fw.Tlm\n  }\n}\n");
+        const locs = path.join(locsDir, "build", "locs.fpp");
+        fs.writeFileSync(locs, 'locate port Fw.Cmd at "../ports.fpp"\nlocate port Fw.Tlm at "../ports.fpp"\n' +
+            'locate component Demo.Gadget at "../gadget.fpp"\n');
+        const viaLocs = run(["--fpp-diagram", bin, "--name", "Demo.Gadget", "--locs", locs, located]);
+        assert.ok(viaLocs.includes('id="Demo.Gadget.tlmOut.1"'), "component rendered through the locs file");
+        const alone = spawnSync(process.execPath, [cli, "--fpp-diagram", bin, "--name", "Demo.Gadget", located],
+            { encoding: "utf8" });
+        assert.notStrictEqual(alone.status, 0, "without --locs the port types are undefined");
+        const two = spawnSync(process.execPath, [cli, "--fpp-diagram", bin, "--name", "Demo.Gadget", "--locs", locs,
+            located, path.join(locsDir, "ports.fpp")], { encoding: "utf8" });
+        assert.notStrictEqual(two.status, 0, "--locs takes one input file");
+        assert.ok(two.stderr.includes("--locs takes exactly one .fpp file"));
+        const missing = spawnSync(process.execPath, [cli, "--fpp-diagram", bin, "--name", "Demo.Gadget",
+            "--locs", path.join(locsDir, "none.fpp"), located], { encoding: "utf8" });
+        assert.notStrictEqual(missing.status, 0, "a missing locs file is an error");
+        assert.ok(missing.stderr.includes("not found"));
         console.log(`smoke-render: full pipeline OK (${bin})`);
     }
 }

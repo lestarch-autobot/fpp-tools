@@ -31,6 +31,8 @@ export interface ViewerRenderOptions {
     fppDiagram: string;
     name: string;
     outDir: string;
+    /** Locs file the input is analyzed with, if any. */
+    locs?: string;
     /** The command line, for the folder's README. */
     commandLine: string[];
     defaults: ViewerOptions;
@@ -155,7 +157,7 @@ export async function renderViewer(files: string[], opts: ViewerRenderOptions): 
         version: 1, top: opts.name, commit: __FPP_TOOLS_COMMIT__, defaults: opts.defaults,
         topologies: {}, components: {}, graphs,
     };
-    const unit = writeUnit(files);
+    const unit = writeUnit(files, opts.locs);
     try {
         const components = new Set<string>();
         let pending = [opts.name];
@@ -169,6 +171,7 @@ export async function renderViewer(files: string[], opts: ViewerRenderOptions): 
                     hideUnusedPorts: (v & TOPOLOGY_BITS.hideUnusedPorts) !== 0,
                     bundleEdges: (v & TOPOLOGY_BITS.bundleEdges) !== 0,
                     hidePatternConnections: (v & TOPOLOGY_BITS.hidePatternConnections) !== 0,
+                    locs: opts.locs,
                 }))));
             names.forEach((name, i) => {
                 const variants = lowered.slice(i * TOPOLOGY_VARIANTS, (i + 1) * TOPOLOGY_VARIANTS);
@@ -185,6 +188,7 @@ export async function renderViewer(files: string[], opts: ViewerRenderOptions): 
                 hideUnusedPorts: false,
                 compactPorts: (v & COMPONENT_BITS.compactPorts) !== 0,
                 hideSpecialPorts: (v & COMPONENT_BITS.hideSpecialPorts) !== 0,
+                locs: opts.locs,
             }))));
         names.forEach((name, i) => {
             const variants = lowered.slice(i * COMPONENT_VARIANTS, (i + 1) * COMPONENT_VARIANTS);
